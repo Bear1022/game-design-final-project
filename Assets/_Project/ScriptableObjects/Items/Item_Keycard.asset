@@ -15,5 +15,5 @@ MonoBehaviour:
   itemId: keycard
   displayName: "\u9580\u7981\u5361"
   category: 0
-  icon: {fileID: 0}
+  icon: {fileID: -501574481993693002, guid: 4e5b35f0250be304395bdcbd71f51e01, type: 3}
   tint: {r: 1, g: 0.9019608, b: 0, a: 1}

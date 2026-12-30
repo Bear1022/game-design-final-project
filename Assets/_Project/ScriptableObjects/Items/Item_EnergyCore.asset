@@ -15,5 +15,5 @@ MonoBehaviour:
   itemId: energy_core
   displayName: "\u80FD\u6E90\u6838\u5FC3"
   category: 1
-  icon: {fileID: 0}
+  icon: {fileID: -6117916059615803608, guid: 3444e5a732688c64082393f0d042f32f, type: 3}
   tint: {r: 0, g: 1, b: 0.6666667, a: 1}

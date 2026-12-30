@@ -82,7 +82,6 @@ namespace NeonBreach.Core
             ResolveReferences();
             ApplyMetaProgressionToRun();
 
-            // 若 DungeonGenerator2D 已於 Start 先生成完畢，立即綁定出口事件
             if (_dungeonGenerator != null && _dungeonGenerator.ExitPortalObject != null)
             {
                 BindExitPortal(_dungeonGenerator.ExitPortalObject);
@@ -141,6 +140,21 @@ namespace NeonBreach.Core
             SceneManager.LoadScene(sceneToLoad);
         }
 
+        public void RestartRunSameSeed()
+        {
+            int currentSeed = _dungeonGenerator != null && _dungeonGenerator.CurrentMap != null
+                ? _dungeonGenerator.CurrentMap.seed
+                : RunConfig.CustomSeed;
+            RunConfig.SetRun(true, currentSeed, RunConfig.ObstacleRate, RunConfig.DifficultyLabel);
+            RestartRun();
+        }
+
+        public void RestartRunNewSeed()
+        {
+            RunConfig.SetRun(false, 0, RunConfig.ObstacleRate, RunConfig.DifficultyLabel);
+            RestartRun();
+        }
+
         public void ReturnToMainMenu()
         {
             Time.timeScale = 1f;
@@ -151,7 +165,7 @@ namespace NeonBreach.Core
             }
             else
             {
-                Debug.LogWarning($"[GameFlowManager] 找不到場景 '{mainMenuSceneName}'，請於 Step 6 將 MainMenu 加入 Build Profiles / Build Settings。");
+                Debug.LogWarning($"[GameFlowManager] 找不到場景 '{mainMenuSceneName}'，請將 MainMenu 加入 File > Build Profiles > Scene List。");
             }
         }
 
@@ -190,12 +204,6 @@ namespace NeonBreach.Core
                     Debug.LogWarning("[GameFlowManager] 尚未指定 Medkit ItemData，開場急救包將無法自動發放！");
                 }
             }
-
-            Debug.Log(
-                $"[GameFlowManager] 已套用局外加成 | MaxHP={MetaProgressionService.TotalMaxHP} " +
-                $"DMG={MetaProgressionService.TotalDamage} SPD={MetaProgressionService.TotalMoveSpeed:F1} " +
-                $"Heal={MetaProgressionService.TotalMedkitHeal} StartMedkits={MetaProgressionService.StartingMedkitCount} " +
-                $"TotalShards={MetaProgressionService.TotalShards}");
         }
 
         private void HandleLevelGenerated(GridMapData map)

@@ -16,7 +16,7 @@ namespace NeonBreach.UI
         [SerializeField] private bool startVisible = false;
         [SerializeField] private float sentryLabelWorldOffsetY = 0.85f;
         [Tooltip("Step 6 正式地下城 HUD 完成前，即使未開 F1 也在下方顯示互動提示條。")]
-        [SerializeField] private bool alwaysShowPromptBeforeHUD = true;
+        [SerializeField] private bool alwaysShowPromptBeforeHUD = false;
 
         private DungeonGenerator2D _dungeonGenerator;
         private EnemySpawner2D _enemySpawner;

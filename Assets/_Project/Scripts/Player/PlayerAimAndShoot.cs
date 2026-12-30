@@ -1,3 +1,4 @@
+using System;
 using NeonBreach.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -31,6 +32,8 @@ namespace NeonBreach.Player
         [Header("輸入相容性")]
         [Tooltip("勾選後會以 Mouse.current.leftButton 狀態同步校正放開，避免 InputAction 未設 Release 時卡住連發。")]
         [SerializeField] private bool syncReleaseWithMouseLeft = true;
+
+        public event Action OnFired;
 
         private PlayerStats _stats;
         private PlayerHealth _health;
@@ -133,9 +136,6 @@ namespace NeonBreach.Player
             }
         }
 
-        /// <summary>
-        /// 由 PlayerInput (Behavior = Send Messages) 自動呼叫。
-        /// </summary>
         public void OnFire(InputValue value)
         {
             if (_isDisabled || Time.timeScale <= 0f)
@@ -220,6 +220,8 @@ namespace NeonBreach.Player
                 Projectile2D proj = Instantiate(projectilePrefab, spawnPos, Quaternion.identity);
                 proj.Initialize(damage, projectileSpeed, pierce, bounce, dir, gameObject);
             }
+
+            OnFired?.Invoke();
         }
 
         private Vector2 GetFireOrigin()

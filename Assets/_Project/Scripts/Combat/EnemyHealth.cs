@@ -9,6 +9,8 @@ namespace NeonBreach.Combat
     [RequireComponent(typeof(Rigidbody2D))]
     public class EnemyHealth : MonoBehaviour, IDamageable
     {
+        public static event Action OnAnyEnemyDamaged;
+
         [Header("生命與掉落")]
         [SerializeField, Min(1)] private int maxHP = 100;
         [SerializeField, Min(0)] private int shardDropCount = 2;
@@ -87,9 +89,6 @@ namespace NeonBreach.Combat
             }
         }
 
-        /// <summary>
-        /// 更新敵人目前常駐色（如哨兵切換 FSM 狀態色），避免受擊閃白結束後被舊色覆寫。
-        /// </summary>
         public void SetBaseColor(Color color)
         {
             _baseColor = color;
@@ -122,6 +121,7 @@ namespace NeonBreach.Combat
                 }
             }
 
+            OnAnyEnemyDamaged?.Invoke();
             OnHealthChanged?.Invoke(_currentHP, maxHP);
 
             if (_currentHP == 0)
