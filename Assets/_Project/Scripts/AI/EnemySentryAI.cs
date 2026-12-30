@@ -15,7 +15,7 @@ namespace NeonBreach.AI
     }
 
     /// <summary>
-    /// 巡邏精英哨兵 AI：FSM (Patrol/Chase/Attack/Return) + LOS 視線遮蔽 + Hysteresis + A* 定期重算與路徑線透視。
+    /// 巡邏精英哨兵 AI：FSM (Patrol/Chase/Attack/Return) + LOS 視線遮蔽 + Hysteresis + A* 定期重算與防卡脫困。
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(EnemyHealth))]
@@ -23,6 +23,7 @@ namespace NeonBreach.AI
     {
         private const string ObstacleLayerName = "Obstacle";
         private const string InteractableLayerName = "Interactable";
+        private const string EnemyLayerName = "Enemy";
 
         [Header("數值與攻擊")]
         [SerializeField, Min(0.5f)] private float moveSpeed = 3.4f;
@@ -42,14 +43,15 @@ namespace NeonBreach.AI
 
         [Header("巡邏與 A* 尋路")]
         [SerializeField, Min(0.1f)] private float repathInterval = 0.35f;
-        [SerializeField, Min(0.05f)] private float waypointReachDist = 0.25f;
+        [SerializeField, Min(0.05f)] private float waypointReachDist = 0.22f;
         [SerializeField, Min(0f)] private float patrolPauseTime = 0.5f;
+        [SerializeField, Min(0.2f)] private float stuckTimeout = 0.75f;
 
         [Header("狀態色票")]
-        [SerializeField] private Color patrolColor = new Color(1.00f, 0.718f, 0.012f, 1f); // #FFB703
-        [SerializeField] private Color chaseColor = new Color(1.00f, 0.420f, 0.000f, 1f);  // #FF6B00
-        [SerializeField] private Color attackColor = new Color(1.00f, 0.118f, 0.302f, 1f); // #FF1E4D
-        [SerializeField] private Color returnColor = new Color(0.557f, 0.792f, 0.902f, 1f);// #8ECAE6
+        [SerializeField] private Color patrolColor = new Color(1.00f, 0.718f, 0.012f, 1f);
+        [SerializeField] private Color chaseColor = new Color(1.00f, 0.420f, 0.000f, 1f);
+        [SerializeField] private Color attackColor = new Color(1.00f, 0.118f, 0.302f, 1f);
+        [SerializeField] private Color returnColor = new Color(0.557f, 0.792f, 0.902f, 1f);
 
         [Header("F1 路徑透視 LineRenderer")]
         [SerializeField] private LineRenderer debugPathLine;
@@ -62,6 +64,7 @@ namespace NeonBreach.AI
         private Transform _player;
         private PlayerHealth _playerHealth;
         private Material _runtimeLineMaterial;
+        private LayerMask _enemyLayerMask;
 
         private readonly List<Vector3> _patrolPoints = new List<Vector3>();
         private readonly List<Vector3> _currentPath = new List<Vector3>();
@@ -71,6 +74,10 @@ namespace NeonBreach.AI
         private SentryState _currentState = SentryState.Patrol;
         private Vector3 _homePosition;
         private Vector3 _lastKnownPlayerPos;
+        private Vector2 _lastProgressPos;
+        private float _stuckTimer;
+        private float _sidestepTimer;
+        private float _sidestepSign = 1f;
         private int _patrolIndex;
         private int _pathIndex;
         private float _repathTimer;
@@ -93,12 +100,18 @@ namespace NeonBreach.AI
 
             int obsLayer = LayerMask.NameToLayer(ObstacleLayerName);
             int interLayer = LayerMask.NameToLayer(InteractableLayerName);
+            int enemyLayer = LayerMask.NameToLayer(EnemyLayerName);
+
             if (obstacleLayerMask.value == 0 && obsLayer >= 0)
             {
                 obstacleLayerMask = 1 << obsLayer;
             }
 
-            // 視線射線忽略 Trigger（拾取物），但會被牆壁、障礙與未開啟的實體 LockedGate 遮蔽
+            if (enemyLayer >= 0)
+            {
+                _enemyLayerMask = 1 << enemyLayer;
+            }
+
             LayerMask losMask = obstacleLayerMask;
             if (interLayer >= 0)
             {
@@ -112,6 +125,7 @@ namespace NeonBreach.AI
                 layerMask = losMask
             };
 
+            _sidestepSign = (UnityEngine.Random.value < 0.5f) ? 1f : -1f;
             SetupDebugPathLine();
         }
 
@@ -134,13 +148,11 @@ namespace NeonBreach.AI
             }
         }
 
-        /// <summary>
-        /// 由 EnemySpawner2D（或場景單獨測試）初始化地圖資料、起點與同區巡邏點。
-        /// </summary>
         public void Initialize(GridMapData map, Vector3 homePosition, List<Vector3> patrolPoints, Transform playerTarget = null)
         {
             _map = map;
             _homePosition = homePosition;
+            _lastProgressPos = homePosition;
             _patrolPoints.Clear();
 
             if (patrolPoints != null && patrolPoints.Count > 0)
@@ -170,9 +182,6 @@ namespace NeonBreach.AI
             RequestPathTo(_patrolPoints[_patrolIndex]);
         }
 
-        /// <summary>
-        /// 供 DebugOverlayController (F1) 即時開關 A* 路徑線顯示（支援正式 Build）。
-        /// </summary>
         public void SetDebugPathVisible(bool visible)
         {
             _showDebugPath = visible;
@@ -205,6 +214,7 @@ namespace NeonBreach.AI
                     break;
             }
 
+            UpdateStuckDetection();
             RefreshDebugLine();
         }
 
@@ -250,16 +260,22 @@ namespace NeonBreach.AI
                 _patrolWaitTimer -= Time.deltaTime;
                 if (_patrolWaitTimer <= 0f)
                 {
-                    _patrolIndex = (_patrolIndex + 1) % _patrolPoints.Count;
-                    RequestPathTo(_patrolPoints[_patrolIndex]);
+                    AdvancePatrolWaypoint();
                 }
                 return;
             }
 
-            if (_pathIndex >= _currentPath.Count)
+            if (_currentPath.Count == 0 || _pathIndex >= _currentPath.Count)
             {
                 _patrolWaitTimer = patrolPauseTime;
             }
+        }
+
+        private void AdvancePatrolWaypoint()
+        {
+            if (_patrolPoints.Count == 0) return;
+            _patrolIndex = (_patrolIndex + 1) % _patrolPoints.Count;
+            RequestPathTo(_patrolPoints[_patrolIndex]);
         }
 
         private void UpdateChaseState()
@@ -279,7 +295,7 @@ namespace NeonBreach.AI
             else
             {
                 bool graceExpired = (Time.time - _lastSeenTime) >= loseSightGrace;
-                bool reachedLastKnown = Vector2.Distance(transform.position, _lastKnownPlayerPos) <= waypointReachDist * 1.5f;
+                bool reachedLastKnown = Vector2.Distance(transform.position, _lastKnownPlayerPos) <= waypointReachDist * 1.8f;
                 if (graceExpired || reachedLastKnown)
                 {
                     SetState(SentryState.Return);
@@ -344,7 +360,7 @@ namespace NeonBreach.AI
                 return;
             }
 
-            if (Vector2.Distance(transform.position, _homePosition) <= waypointReachDist * 1.5f)
+            if (Vector2.Distance(transform.position, _homePosition) <= waypointReachDist * 1.8f)
             {
                 _patrolIndex = 0;
                 SetState(SentryState.Patrol);
@@ -357,6 +373,55 @@ namespace NeonBreach.AI
             {
                 _repathTimer = repathInterval * 2f;
                 RequestPathTo(_homePosition);
+            }
+        }
+
+        private void UpdateStuckDetection()
+        {
+            if (_sidestepTimer > 0f)
+            {
+                _sidestepTimer -= Time.deltaTime;
+            }
+
+            bool shouldBeMoving = _currentState != SentryState.Attack &&
+                                  !(_currentState == SentryState.Patrol && _patrolWaitTimer > 0f) &&
+                                  _currentPath.Count > 0 &&
+                                  _pathIndex < _currentPath.Count;
+
+            if (!shouldBeMoving)
+            {
+                _stuckTimer = 0f;
+                _lastProgressPos = transform.position;
+                return;
+            }
+
+            if (Vector2.Distance(transform.position, _lastProgressPos) > 0.14f)
+            {
+                _lastProgressPos = transform.position;
+                _stuckTimer = 0f;
+                return;
+            }
+
+            _stuckTimer += Time.deltaTime;
+            if (_stuckTimer >= stuckTimeout)
+            {
+                _stuckTimer = 0f;
+                _lastProgressPos = transform.position;
+                _sidestepSign = -_sidestepSign;
+                _sidestepTimer = 0.28f;
+
+                if (_currentState == SentryState.Patrol)
+                {
+                    AdvancePatrolWaypoint();
+                }
+                else if (_currentState == SentryState.Chase)
+                {
+                    RequestPathTo(_lastKnownPlayerPos);
+                }
+                else if (_currentState == SentryState.Return)
+                {
+                    RequestPathTo(_homePosition);
+                }
             }
         }
 
@@ -389,7 +454,41 @@ namespace NeonBreach.AI
             }
 
             Vector2 dir = ((Vector2)_currentPath[_pathIndex] - currentPos).normalized;
+
+            // 同層哨兵靠太近時微幅側移禮讓，避免走廊迎頭頂死
+            Vector2 peerPush = ComputePeerSeparation(currentPos);
+            if (_sidestepTimer > 0f)
+            {
+                Vector2 perp = new Vector2(-dir.y, dir.x) * _sidestepSign;
+                dir = (dir * 0.65f + perp * 0.75f).normalized;
+            }
+            else if (peerPush.sqrMagnitude > 0.001f)
+            {
+                dir = (dir + peerPush * 0.85f).normalized;
+            }
+
             _rb.linearVelocity = dir * moveSpeed;
+        }
+
+        private Vector2 ComputePeerSeparation(Vector2 pos)
+        {
+            if (_enemyLayerMask.value == 0) return Vector2.zero;
+
+            Collider2D[] hits = Physics2D.OverlapCircleAll(pos, 1.05f, _enemyLayerMask);
+            Vector2 push = Vector2.zero;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider2D col = hits[i];
+                if (col == null || col.gameObject == gameObject || col.attachedRigidbody == _rb) continue;
+
+                Vector2 away = pos - (Vector2)col.transform.position;
+                float dist = Mathf.Max(away.magnitude, 0.05f);
+                // 帶一點切線分力避免純正面互頂
+                Vector2 tangent = new Vector2(-away.y, away.x).normalized * _sidestepSign * 0.45f;
+                push += (away.normalized + tangent) / dist;
+            }
+
+            return Vector2.ClampMagnitude(push, 1.2f);
         }
 
         private void RequestPathTo(Vector3 targetWorld)
@@ -403,8 +502,8 @@ namespace NeonBreach.AI
             if (path.Count > 0)
             {
                 _currentPath.AddRange(path);
-                // 若第一個點就在自身格中心，直接往下一格前進避免停頓
-                if (_currentPath.Count > 1 && Vector2.Distance(transform.position, _currentPath[0]) <= waypointReachDist * 1.6f)
+                // 僅在非常接近首格中心時才跳至下一格，避免轉角斜切勾到障礙物邊緣
+                if (_currentPath.Count > 1 && Vector2.Distance(transform.position, _currentPath[0]) <= waypointReachDist)
                 {
                     _pathIndex = 1;
                 }
@@ -452,6 +551,8 @@ namespace NeonBreach.AI
         private void SetState(SentryState newState)
         {
             _currentState = newState;
+            _stuckTimer = 0f;
+            _lastProgressPos = transform.position;
 
             Color stateColor = newState switch
             {

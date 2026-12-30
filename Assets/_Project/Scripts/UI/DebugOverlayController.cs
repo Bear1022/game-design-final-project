@@ -1,21 +1,29 @@
 using NeonBreach.AI;
+using NeonBreach.Inventory;
 using NeonBreach.LevelGen;
+using NeonBreach.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace NeonBreach.UI
 {
     /// <summary>
-    /// F1 演算法透視開關：控制全部哨兵的 A* 路徑 LineRenderer，並以高解析度動態字體顯示 FSM 與驗證指標。
+    /// F1 演算法透視開關：顯示 A* 路徑線、FSM 狀態、地牢驗證指標、背包數量、任務進度與當前互動 Prompt。
     /// </summary>
     public class DebugOverlayController : MonoBehaviour
     {
         [Header("顯示設定")]
         [SerializeField] private bool startVisible = false;
         [SerializeField] private float sentryLabelWorldOffsetY = 0.85f;
+        [Tooltip("Step 6 正式地下城 HUD 完成前，即使未開 F1 也在下方顯示互動提示條。")]
+        [SerializeField] private bool alwaysShowPromptBeforeHUD = true;
 
         private DungeonGenerator2D _dungeonGenerator;
         private EnemySpawner2D _enemySpawner;
+        private Inventory.Inventory _inventory;
+        private QuestTracker _questTracker;
+        private PlayerInteractor2D _interactor;
+        private PlayerHealth _playerHealth;
         private Camera _mainCamera;
 
         private bool _isVisible;
@@ -25,6 +33,7 @@ namespace NeonBreach.UI
         private GUIStyle _titleStyle;
         private GUIStyle _textStyle;
         private GUIStyle _labelStyle;
+        private GUIStyle _promptStyle;
         private GUIStyle _buttonStyle;
         private Texture2D _panelBgTex;
         private Texture2D _borderTex;
@@ -58,6 +67,7 @@ namespace NeonBreach.UI
 
         private void Start()
         {
+            CacheGameplayRefs();
             ApplyDebugVisibilityToSentries();
         }
 
@@ -87,6 +97,16 @@ namespace NeonBreach.UI
             ApplyDebugVisibilityToSentries();
         }
 
+        private void CacheGameplayRefs()
+        {
+            if (_dungeonGenerator == null) _dungeonGenerator = FindFirstObjectByType<DungeonGenerator2D>();
+            if (_enemySpawner == null) _enemySpawner = FindFirstObjectByType<EnemySpawner2D>();
+            if (_inventory == null) _inventory = FindFirstObjectByType<Inventory.Inventory>();
+            if (_questTracker == null) _questTracker = FindFirstObjectByType<QuestTracker>();
+            if (_interactor == null) _interactor = FindFirstObjectByType<PlayerInteractor2D>();
+            if (_playerHealth == null) _playerHealth = FindFirstObjectByType<PlayerHealth>();
+        }
+
         private void ApplyDebugVisibilityToSentries()
         {
             if (_enemySpawner != null && _enemySpawner.Sentries != null)
@@ -114,29 +134,32 @@ namespace NeonBreach.UI
 
         private void OnGUI()
         {
-            if (!_isVisible) return;
+            if (!_isVisible && !alwaysShowPromptBeforeHUD) return;
 
+            CacheGameplayRefs();
             EnsureStyles();
-            DrawTopLeftMetricsPanel();
-            DrawSentryStateLabels();
+
+            if (_isVisible)
+            {
+                DrawTopLeftMetricsPanel();
+                DrawSentryStateLabels();
+            }
+
+            DrawBottomPromptBanner();
         }
 
         private void DrawTopLeftMetricsPanel()
         {
-            if (_dungeonGenerator == null) _dungeonGenerator = FindFirstObjectByType<DungeonGenerator2D>();
-            if (_enemySpawner == null) _enemySpawner = FindFirstObjectByType<EnemySpawner2D>();
-
             int fontSize = _textStyle.fontSize;
-            float panelW = Mathf.Round(fontSize * 25.5f);
-            float panelH = Mathf.Round(fontSize * 14.2f);
+            float panelW = Mathf.Round(fontSize * 27.5f);
+            float panelH = Mathf.Round(fontSize * 21.0f);
             Rect panelRect = new Rect(16f, 16f, panelW, panelH);
 
-            // 外框與底板
             GUI.DrawTexture(new Rect(panelRect.x - 1f, panelRect.y - 1f, panelRect.width + 2f, panelRect.height + 2f), _borderTex);
             GUI.Box(panelRect, GUIContent.none, _panelStyle);
 
             float pad = Mathf.Round(fontSize * 0.85f);
-            GUILayout.BeginArea(new Rect(panelRect.x + pad, panelRect.y + pad * 0.75f, panelRect.width - pad * 2f, panelRect.height - pad * 1.5f));
+            GUILayout.BeginArea(new Rect(panelRect.x + pad, panelRect.y + pad * 0.7f, panelRect.width - pad * 2f, panelRect.height - pad * 1.4f));
             GUILayout.Label("<b><color=#00F5D4>[F1] NEON BREACH — DEBUG</color></b>", _titleStyle);
             GUILayout.Space(4f);
 
@@ -163,13 +186,60 @@ namespace NeonBreach.UI
                     _textStyle);
             }
 
-            GUILayout.Space(8f);
-            if (_dungeonGenerator != null && GUILayout.Button("Regenerate Random Seed", _buttonStyle, GUILayout.Height(Mathf.Round(fontSize * 1.9f))))
+            GUILayout.Space(6f);
+
+            if (_playerHealth != null)
+            {
+                GUILayout.Label($"Player HP: <b>{_playerHealth.CurrentHP} / {_playerHealth.MaxHP}</b>  (按 Q 用急救包)", _textStyle);
+            }
+
+            if (_inventory != null)
+            {
+                int keyCount = _inventory.GetCountById(ItemData.IdKeycard);
+                int coreCount = _inventory.GetCountById(ItemData.IdEnergyCore);
+                int medCount = _inventory.GetCountById(ItemData.IdMedkit);
+                int shardCount = _inventory.GetCountById(ItemData.IdMetaShard);
+
+                GUILayout.Label(
+                    $"Bag: <color=#FFE600>Key:{keyCount}</color> | <color=#00FFAA>Core:{coreCount}</color> | <color=#39FF14>Med:{medCount}</color> | <color=#B388FF>Shard:{shardCount}</color>",
+                    _textStyle);
+            }
+
+            if (_questTracker != null)
+            {
+                string keyTag = _questTracker.HasKeycard ? "<color=#FFE600>OK</color>" : "NO";
+                string portalTag = _questTracker.IsAllCoresCollected ? "<color=#00E5FF>READY</color>" : "LOCKED";
+                GUILayout.Label(
+                    $"Quest: Keycard={keyTag} | Cores={_questTracker.CoreCount}/{_questTracker.RequiredCoreCount} | Exit={portalTag}",
+                    _textStyle);
+            }
+
+            string promptDisplay = (_interactor != null && !string.IsNullOrEmpty(_interactor.CurrentPrompt))
+                ? $"<color=#FFE600>{_interactor.CurrentPrompt}</color>"
+                : "(無)";
+            GUILayout.Label($"Prompt: {promptDisplay}", _textStyle);
+
+            GUILayout.Space(6f);
+            if (_dungeonGenerator != null && GUILayout.Button("Regenerate Random Seed", _buttonStyle, GUILayout.Height(Mathf.Round(fontSize * 1.85f))))
             {
                 _dungeonGenerator.RegenerateRandomSeed();
             }
 
             GUILayout.EndArea();
+        }
+
+        private void DrawBottomPromptBanner()
+        {
+            if (_interactor == null || string.IsNullOrEmpty(_interactor.CurrentPrompt)) return;
+
+            int fontSize = _promptStyle.fontSize;
+            float w = Mathf.Max(260f, _interactor.CurrentPrompt.Length * fontSize * 1.05f + 40f);
+            float h = fontSize * 2.2f;
+            Rect rect = new Rect(Mathf.Round((Screen.width - w) * 0.5f), Screen.height - h - 28f, w, h);
+
+            GUI.DrawTexture(new Rect(rect.x - 1f, rect.y - 1f, rect.width + 2f, rect.height + 2f), _borderTex);
+            GUI.Box(rect, GUIContent.none, _panelStyle);
+            GUI.Label(rect, $"<b><color=#FFE600>{_interactor.CurrentPrompt}</color></b>", _promptStyle);
         }
 
         private void DrawSentryStateLabels()
@@ -243,7 +313,7 @@ namespace NeonBreach.UI
             if (_crispFont == null)
             {
                 _crispFont = Font.CreateDynamicFontFromOSFont(
-                    new[] { "Consolas", "Segoe UI", "Menlo", "Arial" },
+                    new[] { "Microsoft JhengHei", "PingFang TC", "Consolas", "Segoe UI", "Arial" },
                     bodySize);
             }
 
@@ -293,6 +363,14 @@ namespace NeonBreach.UI
             {
                 richText = true,
                 fontSize = badgeSize,
+                font = _crispFont,
+                alignment = TextAnchor.MiddleCenter
+            };
+
+            _promptStyle = new GUIStyle(GUI.skin.label)
+            {
+                richText = true,
+                fontSize = titleSize,
                 font = _crispFont,
                 alignment = TextAnchor.MiddleCenter
             };

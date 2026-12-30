@@ -9,7 +9,7 @@ namespace NeonBreach.AI
 {
     /// <summary>
     /// 依地牢 Seed 確定性生成 Zone A (1 哨兵 + 4 蜂群) 與 Zone B (2 哨兵 + 2×4 蜂群)，
-    /// 維持安全起點距離並統一轉發死亡事件。
+    /// 透過 BFS 過濾孤立空格並維持安全起點距離，統一轉發死亡事件。
     /// </summary>
     public class EnemySpawner2D : MonoBehaviour
     {
@@ -86,15 +86,16 @@ namespace NeonBreach.AI
             PlayerController2D playerController = FindFirstObjectByType<PlayerController2D>();
             Transform playerTransform = playerController != null ? playerController.transform : null;
 
-            List<Vector2Int> zoneACells = CollectValidSpawnCells(map, true);
-            List<Vector2Int> zoneBCells = CollectValidSpawnCells(map, false);
+            // 先執行開門狀態 BFS，確保絕不把敵人或巡邏點生在被障礙圍死的孤立死格
+            int[,] reachableDist = LevelValidator.RunBFS(map, map.startCell, true, out _);
+
+            List<Vector2Int> zoneACells = CollectValidSpawnCells(map, reachableDist, true);
+            List<Vector2Int> zoneBCells = CollectValidSpawnCells(map, reachableDist, false);
             var usedCells = new HashSet<Vector2Int>();
 
-            // Zone A: 1 隻哨兵 + 4 隻蜂群（成群靠近）
             SpawnSentriesInZone(map, zoneACells, usedCells, zoneASentryCount, rng, root.transform, playerTransform, "Sentry_A");
             SpawnSwarmClustersInZone(map, zoneACells, usedCells, 1, zoneASwarmClusterSize, rng, root.transform, playerTransform, "Swarm_A");
 
-            // Zone B: 2 隻哨兵 + 8 隻蜂群（分 2 群）
             SpawnSentriesInZone(map, zoneBCells, usedCells, zoneBSentryCount, rng, root.transform, playerTransform, "Sentry_B");
             SpawnSwarmClustersInZone(map, zoneBCells, usedCells, zoneBSwarmClusters, zoneBSwarmClusterSize, rng, root.transform, playerTransform, "Swarm_B");
 
@@ -154,14 +155,8 @@ namespace NeonBreach.AI
                 anchors.Add(anchorCell);
                 Vector3 anchorWorld = map.CellToWorld(anchorCell);
 
-                // 找出靠近該錨點的合法同區格
                 List<Vector2Int> nearby = new List<Vector2Int>(zoneCells);
-                nearby.Sort((a, b) =>
-                {
-                    int da = Manhattan(a, anchorCell);
-                    int db = Manhattan(b, anchorCell);
-                    return da.CompareTo(db);
-                });
+                nearby.Sort((a, b) => Manhattan(a, anchorCell).CompareTo(Manhattan(b, anchorCell)));
 
                 int spawned = 0;
                 for (int idx = 0; idx < nearby.Count && spawned < clusterSize; idx++)
@@ -191,7 +186,7 @@ namespace NeonBreach.AI
             var patrolWorldPoints = new List<Vector3> { map.CellToWorld(homeCell) };
             var chosenCells = new List<Vector2Int> { homeCell };
 
-            int extraPoints = rng.Next(1, 3); // 總計 2~3 個合法巡邏點
+            int extraPoints = rng.Next(1, 3);
             for (int p = 0; p < extraPoints; p++)
             {
                 var candidates = new List<Vector2Int>();
@@ -217,7 +212,7 @@ namespace NeonBreach.AI
             return patrolWorldPoints;
         }
 
-        private List<Vector2Int> CollectValidSpawnCells(GridMapData map, bool isZoneA)
+        private List<Vector2Int> CollectValidSpawnCells(GridMapData map, int[,] reachableDist, bool isZoneA)
         {
             var cells = new List<Vector2Int>();
             int minX = isZoneA ? 1 : map.splitX + 1;
@@ -229,6 +224,7 @@ namespace NeonBreach.AI
                 {
                     var cell = new Vector2Int(x, y);
                     if (map.blocked[x, y]) continue;
+                    if (reachableDist[x, y] < 0) continue; // 排除孤立死角
                     if (cell == map.startCell || cell == map.gateCell || cell == map.exitCell) continue;
                     if (Manhattan(cell, map.startCell) < minManhattanFromStart) continue;
 

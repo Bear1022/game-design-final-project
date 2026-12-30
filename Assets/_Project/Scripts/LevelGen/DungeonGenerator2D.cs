@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using NeonBreach.Inventory;
 using UnityEngine;
 
 namespace NeonBreach.LevelGen
 {
     /// <summary>
     /// 雙區地牢生成器（預設 24×18、中牆單一隔離門、兩階段 BFS/DAG 驗證與保底）。
-    /// 未指定 Prefab 時自動生成白盒色塊與 Obstacle BoxCollider2D。
+    /// 未指定 Prefab 時自動生成白盒色塊與互動元件。
     /// </summary>
     public class DungeonGenerator2D : MonoBehaviour
     {
@@ -23,6 +24,11 @@ namespace NeonBreach.LevelGen
         [SerializeField, Min(1)] private int maxAttempts = 30;
         [SerializeField] private bool generateOnStart = true;
 
+        [Header("物品資料（Step 4 互動整合）")]
+        [SerializeField] private ItemData keycardItemData;
+        [SerializeField] private ItemData energyCoreItemData;
+        [SerializeField] private ItemData medkitItemData;
+
         [Header("可選 Prefab（留空則自動生成白盒色塊）")]
         [SerializeField] private GameObject floorPrefab;
         [SerializeField] private GameObject wallPrefab;
@@ -34,17 +40,17 @@ namespace NeonBreach.LevelGen
         [SerializeField] private GameObject medkitPrefab;
         [SerializeField] private GameObject exitPortalPrefab;
 
-        [Header("白盒配色（極簡霓虹幾何風）")]
+        [Header("白盒配色（賽博青橙色票）")]
         [SerializeField] private Color floorZoneAColor = new Color(0.08f, 0.10f, 0.15f, 1f);
         [SerializeField] private Color floorZoneBColor = new Color(0.11f, 0.08f, 0.16f, 1f);
         [SerializeField] private Color wallColor = new Color(0.17f, 0.21f, 0.29f, 1f);
         [SerializeField] private Color obstacleColor = new Color(0.24f, 0.30f, 0.42f, 1f);
         [SerializeField] private Color gateColor = new Color(1.00f, 0.30f, 0.43f, 1f);
         [SerializeField] private Color startColor = new Color(0.00f, 0.96f, 0.83f, 1f);
-        [SerializeField] private Color keycardColor = new Color(1.00f, 0.82f, 0.40f, 1f);
-        [SerializeField] private Color energyCoreColor = new Color(0.00f, 0.73f, 0.98f, 1f);
-        [SerializeField] private Color medkitColor = new Color(0.30f, 0.88f, 0.48f, 1f);
-        [SerializeField] private Color exitColor = new Color(0.78f, 0.49f, 1.00f, 1f);
+        [SerializeField] private Color keycardColor = new Color(1.00f, 0.902f, 0.00f, 1f);    // #FFE600
+        [SerializeField] private Color energyCoreColor = new Color(0.00f, 1.00f, 0.667f, 1f);// #00FFAA
+        [SerializeField] private Color medkitColor = new Color(0.224f, 1.00f, 0.078f, 1f);   // #39FF14
+        [SerializeField] private Color exitColor = new Color(0.290f, 0.333f, 0.408f, 1f);    // #4A5568
 
         public event Action<GridMapData> OnLevelGenerated;
 
@@ -100,9 +106,6 @@ namespace NeonBreach.LevelGen
             Debug.Log(LastValidation.ToLogString(seed, AttemptsUsed, UsedFallback));
         }
 
-        /// <summary>
-        /// 依指定 Seed 生成並驗證雙區地牢，完成後觸發 OnLevelGenerated 事件。
-        /// </summary>
         public GridMapData GenerateDungeon(int targetSeed)
         {
             seed = targetSeed;
@@ -153,7 +156,6 @@ namespace NeonBreach.LevelGen
         {
             var map = new GridMapData(width, height, cellSize, splitX, origin, seed);
 
-            // 1. 外牆與中牆
             for (int x = 0; x < width; x++)
             {
                 map.blocked[x, 0] = true;
@@ -167,20 +169,17 @@ namespace NeonBreach.LevelGen
                 map.blocked[splitX, y] = true;
             }
 
-            // 2. 在中牆開單一隔離門（避開邊角）
             int gateY = rng.Next(2, height - 2);
             map.gateCell = new Vector2Int(splitX, gateY);
             map.blocked[splitX, gateY] = false;
             map.isGateOpen = false;
 
-            // 門兩側保留緩衝格，避免生成即堵門
             var reservedClear = new HashSet<Vector2Int>
             {
                 new Vector2Int(splitX - 1, gateY),
                 new Vector2Int(splitX + 1, gateY)
             };
 
-            // 3. 依 obstacleRate 隨機散布內部障礙物
             for (int x = 1; x < width - 1; x++)
             {
                 if (x == splitX) continue;
@@ -197,7 +196,6 @@ namespace NeonBreach.LevelGen
                 }
             }
 
-            // 4. 蒐集兩區可行走空格
             var freeZoneA = new List<Vector2Int>();
             var freeZoneB = new List<Vector2Int>();
 
@@ -219,14 +217,12 @@ namespace NeonBreach.LevelGen
                 return map;
             }
 
-            // 5. Zone A 放置：Start、Keycard、EnergyCore×1、Medkit×1
             var usedCells = new HashSet<Vector2Int>();
             map.startCell = PickCell(freeZoneA, usedCells, rng, c => c.x <= Mathf.Max(2, splitX / 2), null, 0);
             map.keycardCell = PickCell(freeZoneA, usedCells, rng, null, map.startCell, 4);
             map.energyCoreCells.Add(PickCell(freeZoneA, usedCells, rng, null, map.startCell, 3));
             map.medkitCells.Add(PickCell(freeZoneA, usedCells, rng, null, map.startCell, 2));
 
-            // 6. Zone B 放置：ExitPortal×1、EnergyCore×2、Medkit×1
             int rightThreshold = splitX + Mathf.Max(2, (width - 1 - splitX) / 2);
             map.exitCell = PickCell(freeZoneB, usedCells, rng, c => c.x >= rightThreshold, map.gateCell, 4);
             map.energyCoreCells.Add(PickCell(freeZoneB, usedCells, rng, null, map.exitCell, 3));
@@ -271,14 +267,12 @@ namespace NeonBreach.LevelGen
             if (rightB >= width - 1) rightB = width - 2;
             if (leftB >= rightB) leftB = splitX + 1;
 
-            // Zone A: Start, Keycard, EnergyCore×1, Medkit×1
             map.startCell = new Vector2Int(leftA, gateY);
             map.keycardCell = new Vector2Int(Mathf.Min(leftA + 1, rightA - 1), bottomY);
             if (map.keycardCell == map.startCell) map.keycardCell = new Vector2Int(leftA, bottomY);
             map.energyCoreCells.Add(new Vector2Int(rightA, topY));
             map.medkitCells.Add(new Vector2Int(rightA, bottomY));
 
-            // Zone B: EnergyCore×2, Medkit×1, ExitPortal×1
             map.exitCell = new Vector2Int(rightB, gateY);
             int midB = (leftB + rightB) / 2;
             if (midB == rightB) midB = leftB;
@@ -299,7 +293,6 @@ namespace NeonBreach.LevelGen
         {
             var pool = new List<Vector2Int>();
 
-            // 第一輪：同時滿足 filter 與最小距離
             for (int i = 0; i < candidates.Count; i++)
             {
                 Vector2Int c = candidates[i];
@@ -309,7 +302,6 @@ namespace NeonBreach.LevelGen
                 pool.Add(c);
             }
 
-            // 第二輪：放寬條件，只確保不重疊
             if (pool.Count == 0)
             {
                 for (int i = 0; i < candidates.Count; i++)
@@ -353,7 +345,7 @@ namespace NeonBreach.LevelGen
             int obstacleLayer = GetLayerSafe(ObstacleLayerName, ref _warnedMissingObstacleLayer);
             int interactableLayer = GetLayerSafe(InteractableLayerName, ref _warnedMissingInteractableLayer);
 
-            // 1. 鋪設地板、外牆、中牆與隨機障礙物
+            // 1. 地板、牆壁與障礙物
             for (int x = 0; x < map.width; x++)
             {
                 for (int y = 0; y < map.height; y++)
@@ -381,7 +373,7 @@ namespace NeonBreach.LevelGen
                 }
             }
 
-            // 2. 隔離門（LockedGate：實體阻擋碰撞 + Interactable 圖層）
+            // 2. 隔離門（父 Interactable Trigger + 子 Obstacle 實體阻擋）
             LockedGateObject = SpawnTile(
                 gatePrefab,
                 "LockedGate",
@@ -391,21 +383,29 @@ namespace NeonBreach.LevelGen
                 cellSize * 0.96f,
                 2,
                 true,
-                false,
+                true,
                 interactableLayer);
 
-            // 3. Zone A / B 關鍵物件與出口
+            LockedGate2D gate = LockedGateObject.GetComponent<LockedGate2D>();
+            if (gate == null) gate = LockedGateObject.AddComponent<LockedGate2D>();
+            gate.Initialize(map);
+
+            // 3. 出生點與 4 類關鍵物件
             SpawnTile(startMarkerPrefab, "StartMarker", map.CellToWorld(map.startCell), markerParent, startColor, cellSize * 0.55f, 1, false, false, 0, 45f);
-            SpawnTile(keycardPrefab, "Keycard", map.CellToWorld(map.keycardCell), markerParent, keycardColor, cellSize * 0.50f, 5, true, true, interactableLayer, 45f);
+
+            GameObject keyObj = SpawnTile(keycardPrefab, "Keycard", map.CellToWorld(map.keycardCell), markerParent, keycardColor, cellSize * 0.50f, 5, true, true, interactableLayer, 45f);
+            BindPickup(keyObj, keycardItemData, 1);
 
             for (int i = 0; i < map.energyCoreCells.Count; i++)
             {
-                SpawnTile(energyCorePrefab, $"EnergyCore_{i + 1}", map.CellToWorld(map.energyCoreCells[i]), markerParent, energyCoreColor, cellSize * 0.52f, 5, true, true, interactableLayer, 45f);
+                GameObject coreObj = SpawnTile(energyCorePrefab, $"EnergyCore_{i + 1}", map.CellToWorld(map.energyCoreCells[i]), markerParent, energyCoreColor, cellSize * 0.52f, 5, true, true, interactableLayer, 45f);
+                BindPickup(coreObj, energyCoreItemData, 1);
             }
 
             for (int i = 0; i < map.medkitCells.Count; i++)
             {
-                SpawnTile(medkitPrefab, $"Medkit_{i + 1}", map.CellToWorld(map.medkitCells[i]), markerParent, medkitColor, cellSize * 0.48f, 5, true, true, interactableLayer, 0f);
+                GameObject medObj = SpawnTile(medkitPrefab, $"Medkit_{i + 1}", map.CellToWorld(map.medkitCells[i]), markerParent, medkitColor, cellSize * 0.48f, 5, true, true, interactableLayer, 0f);
+                BindPickup(medObj, medkitItemData, 1);
             }
 
             ExitPortalObject = SpawnTile(
@@ -420,6 +420,30 @@ namespace NeonBreach.LevelGen
                 true,
                 interactableLayer,
                 45f);
+
+            ExitPortal2D portal = ExitPortalObject.GetComponent<ExitPortal2D>();
+            if (portal == null) portal = ExitPortalObject.AddComponent<ExitPortal2D>();
+            portal.Initialize();
+        }
+
+        private void BindPickup(GameObject targetObj, ItemData itemData, int amount)
+        {
+            if (targetObj == null) return;
+
+            PickupItem2D pickup = targetObj.GetComponent<PickupItem2D>();
+            if (pickup == null)
+            {
+                pickup = targetObj.AddComponent<PickupItem2D>();
+            }
+
+            if (itemData != null)
+            {
+                pickup.Initialize(itemData, amount, false);
+            }
+            else if (pickup.ItemData == null)
+            {
+                Debug.LogWarning($"[DungeonGenerator2D] {targetObj.name} 尚未指定對應的 ItemData，將無法互動拾取。請至 DungeonGenerator Inspector 拖入 ItemData。");
+            }
         }
 
         private GameObject SpawnTile(
@@ -483,7 +507,7 @@ namespace NeonBreach.LevelGen
             {
                 if (!warnedFlag)
                 {
-                    Debug.LogWarning($"[DungeonGenerator2D] 找不到 Physics Layer '{layerName}'，暫時使用 Default Layer。請依架構書至 Project Settings > Tags and Layers 新增。");
+                    Debug.LogWarning($"[DungeonGenerator2D] 找不到 Physics Layer '{layerName}'，暫時使用 Default Layer。");
                     warnedFlag = true;
                 }
                 return 0;
@@ -502,8 +526,8 @@ namespace NeonBreach.LevelGen
                 Transform child = transform.GetChild(i);
                 if (child.name == GeneratedRootName)
                 {
-                    child.gameObject.SetActive(false); // 同幀立即關閉舊碰撞體
-                    child.SetParent(null, false);      // 立刻脫離父層，避免 Find 抓到舊地圖
+                    child.gameObject.SetActive(false);
+                    child.SetParent(null, false);
                     SafeDestroy(child.gameObject);
                 }
             }

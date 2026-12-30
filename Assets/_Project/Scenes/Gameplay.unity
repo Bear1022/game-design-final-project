@@ -38002,6 +38002,53 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &1234573346
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1234573348}
+  - component: {fileID: 1234573347}
+  m_Layer: 0
+  m_Name: ShardDropper
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1234573347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1234573346}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 563fa1d44ca4beb44b26077e3bf26bc9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NeonBreach.Combat.ShardDropper2D
+  metaShardItemData: {fileID: 11400000, guid: 95ce519b274503f4ba8420bf46827d7e, type: 2}
+  shardPickupPrefab: {fileID: 8715608557905871508, guid: 00817cd158d61374cb273ca6ea23ceec, type: 3}
+  scatterSpeed: 3.2
+--- !u!4 &1234573348
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1234573346}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1240375214
 GameObject:
   m_ObjectHideFlags: 0
@@ -64935,6 +64982,9 @@ MonoBehaviour:
   seed: 2095486136
   maxAttempts: 30
   generateOnStart: 1
+  keycardItemData: {fileID: 11400000, guid: 2c25330726fc9b246bc870b80bc07e09, type: 2}
+  energyCoreItemData: {fileID: 11400000, guid: 09c1de72e54cd4d4ca0c1ee5f8edf406, type: 2}
+  medkitItemData: {fileID: 11400000, guid: 56eca9076aef0d54da7553bc14fd7195, type: 2}
   floorPrefab: {fileID: 0}
   wallPrefab: {fileID: 0}
   obstaclePrefab: {fileID: 0}
@@ -66508,3 +66558,4 @@ SceneRoots:
   - {fileID: 2806325123194882419}
   - {fileID: 915400343}
   - {fileID: 1796754563}
+  - {fileID: 1234573348}

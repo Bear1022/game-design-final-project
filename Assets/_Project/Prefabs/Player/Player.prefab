@@ -18,6 +18,9 @@ GameObject:
   - component: {fileID: 2977371955719725008}
   - component: {fileID: 775358639839306796}
   - component: {fileID: 743182366532866601}
+  - component: {fileID: 751293755140693833}
+  - component: {fileID: 7448498472900722288}
+  - component: {fileID: 5821651323636838223}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -283,3 +286,43 @@ MonoBehaviour:
   interactableLayerMask:
     serializedVersion: 2
     m_Bits: 512
+--- !u!114 &751293755140693833
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3797913605957781732}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 153cae75d44b7f642a886d4c06c557bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NeonBreach.Inventory.Inventory
+--- !u!114 &7448498472900722288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3797913605957781732}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de3d7af598f1f364ca5ef6e534140c89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NeonBreach.Inventory.QuestTracker
+  targetInventory: {fileID: 0}
+  requiredCoreCount: 3
+--- !u!114 &5821651323636838223
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3797913605957781732}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3336de89cb4a7c4cb40d4d4479ee640, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NeonBreach.Player.PlayerConsumable2D
+  medkitItemData: {fileID: 11400000, guid: 56eca9076aef0d54da7553bc14fd7195, type: 2}
+  baseHealAmount: 35
