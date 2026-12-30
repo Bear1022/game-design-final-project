@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace NeonBreach.Player
 {
     /// <summary>
-    /// 2D 攝影機平滑跟隨：使用 SmoothDamp，並可選輕微朝滑鼠方向 Look-ahead，固定維持 z = -10。
+    /// 2D 攝影機平滑跟隨：使用 SmoothDamp、滑鼠前瞻偏移與無漂移鏡頭震動，固定維持 z = -10。
     /// </summary>
     public class CameraFollow2D : MonoBehaviour
     {
@@ -21,12 +21,18 @@ namespace NeonBreach.Player
 
         private Camera _cam;
         private DungeonGenerator2D _dungeonGenerator;
+        private Vector3 _basePosition;
         private Vector3 _smoothVelocity;
         private Vector2 _currentLookAhead;
+
+        private float _shakeIntensity;
+        private float _shakeDuration;
+        private float _shakeTimer;
 
         private void Awake()
         {
             _cam = GetComponent<Camera>();
+            _basePosition = new Vector3(transform.position.x, transform.position.y, fixedZ);
         }
 
         private void OnEnable()
@@ -52,6 +58,21 @@ namespace NeonBreach.Player
             SnapToTarget();
         }
 
+        /// <summary>
+        /// 觸發鏡頭震動（較強的震動不會被微弱震動覆寫）。
+        /// </summary>
+        public void AddShake(float intensity, float duration)
+        {
+            if (intensity <= 0f || duration <= 0f) return;
+
+            if (_shakeTimer <= 0f || intensity >= _shakeIntensity)
+            {
+                _shakeIntensity = intensity;
+                _shakeDuration = duration;
+                _shakeTimer = duration;
+            }
+        }
+
         private void LateUpdate()
         {
             if (!EnsureTarget()) return;
@@ -73,9 +94,21 @@ namespace NeonBreach.Player
                 target.position.y + _currentLookAhead.y,
                 fixedZ);
 
-            Vector3 nextPos = Vector3.SmoothDamp(transform.position, desiredPos, ref _smoothVelocity, smoothTime);
-            nextPos.z = fixedZ;
-            transform.position = nextPos;
+            _basePosition = Vector3.SmoothDamp(_basePosition, desiredPos, ref _smoothVelocity, smoothTime);
+            _basePosition.z = fixedZ;
+
+            Vector2 shakeOffset = Vector2.zero;
+            if (_shakeTimer > 0f && Time.timeScale > 0f)
+            {
+                _shakeTimer -= Time.deltaTime;
+                float damper = _shakeDuration > 0f ? Mathf.Clamp01(_shakeTimer / _shakeDuration) : 0f;
+                shakeOffset = UnityEngine.Random.insideUnitCircle * (_shakeIntensity * damper);
+            }
+
+            transform.position = new Vector3(
+                _basePosition.x + shakeOffset.x,
+                _basePosition.y + shakeOffset.y,
+                fixedZ);
         }
 
         public void SnapToTarget()
@@ -84,7 +117,10 @@ namespace NeonBreach.Player
 
             _smoothVelocity = Vector3.zero;
             _currentLookAhead = Vector2.zero;
-            transform.position = new Vector3(target.position.x, target.position.y, fixedZ);
+            _shakeTimer = 0f;
+            _shakeIntensity = 0f;
+            _basePosition = new Vector3(target.position.x, target.position.y, fixedZ);
+            transform.position = _basePosition;
         }
 
         private bool EnsureTarget()
@@ -108,7 +144,10 @@ namespace NeonBreach.Player
             Vector3 startPos = map.CellToWorld(map.startCell);
             _smoothVelocity = Vector3.zero;
             _currentLookAhead = Vector2.zero;
-            transform.position = new Vector3(startPos.x, startPos.y, fixedZ);
+            _shakeTimer = 0f;
+            _shakeIntensity = 0f;
+            _basePosition = new Vector3(startPos.x, startPos.y, fixedZ);
+            transform.position = _basePosition;
         }
     }
 }

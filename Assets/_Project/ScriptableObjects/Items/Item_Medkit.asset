@@ -15,5 +15,5 @@ MonoBehaviour:
   itemId: medkit
   displayName: "\u6025\u6551\u5305"
   category: 2
-  icon: {fileID: 7436035346377529761, guid: 43a5d2a187524574fbdc721edcceb32f, type: 3}
+  icon: {fileID: 21300000, guid: 43a5d2a187524574fbdc721edcceb32f, type: 3}
   tint: {r: 0.22352941, g: 1, b: 0.078431375, a: 1}

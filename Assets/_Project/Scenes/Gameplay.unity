@@ -4139,8 +4139,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -25, y: -72.5}
-  m_SizeDelta: {x: -50, y: -145}
+  m_AnchoredPosition: {x: -5, y: 0}
+  m_SizeDelta: {x: -10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &99425440
 MonoBehaviour:
@@ -4164,8 +4164,6 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'HP 100 / 100
 
-    Font Size = 22
-
 '
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 453fcee037f463d40a78dbc619be5929, type: 2}
@@ -4175,8 +4173,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294965222
-  m_fontColor: {r: 0.9019608, g: 0.96862745, b: 1, a: 1}
+    rgba: 4279240709
+  m_fontColor: {r: 0.019607844, g: 0.03137255, b: 0.0627451, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4199,7 +4197,7 @@ MonoBehaviour:
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 4
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -10041,6 +10039,55 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &248166627
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 248166629}
+  - component: {fileID: 248166628}
+  m_Layer: 0
+  m_Name: Global Volume
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &248166628
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 248166627}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 0
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: 0f9ad2613ada7e4498145c5b2d902fb5, type: 2}
+--- !u!4 &248166629
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 248166627}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 505.1054, y: 197.99103, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &249817119
 GameObject:
   m_ObjectHideFlags: 0
@@ -11250,6 +11297,8 @@ GameObject:
   - component: {fileID: 278934112}
   - component: {fileID: 278934114}
   - component: {fileID: 278934113}
+  - component: {fileID: 278934116}
+  - component: {fileID: 278934115}
   m_Layer: 9
   m_Name: LockedGate
   m_TagString: Untagged
@@ -11378,6 +11427,38 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &278934115
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 278934111}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 605c96512afd0b343a91e485a0dd7da1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NeonBreach.LevelGen.GateAnimatorBridge
+  lockedGate: {fileID: 0}
+  animator: {fileID: 0}
+--- !u!114 &278934116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 278934111}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e14470959b3f8174e9a50eaff182c1c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NeonBreach.LevelGen.LockedGate2D
+  interactTriggerCollider: {fileID: 0}
+  obstacleBlockerCollider: {fileID: 0}
+  gateRenderer: {fileID: 0}
+  lockedColor: {r: 1, g: 0.3, b: 0.43, a: 1}
+  openedColor: {r: 0, g: 1, b: 0.667, a: 0.45}
+  consumeKeycardOnOpen: 0
 --- !u!1 &284215936
 GameObject:
   m_ObjectHideFlags: 0
@@ -19727,6 +19808,7 @@ GameObject:
   - component: {fileID: 519420031}
   - component: {fileID: 519420029}
   - component: {fileID: 519420030}
+  - component: {fileID: 519420033}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -19765,7 +19847,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
+  m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -19796,7 +19878,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.043137256, g: 0.05882353, b: 0.101960786, a: 0}
+  m_BackGroundColor: {r: 0.019607844, g: 0.03137255, b: 0.0627451, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -19852,6 +19934,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &519420033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 519420028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28ae5a82fece23b4f924dd07ad9b94d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NeonBreach.Player.CameraFollow2D
+  target: {fileID: 0}
+  smoothTime: 0.14
+  fixedZ: -10
+  enableLookAhead: 1
+  lookAheadDistance: 1.6
+  lookAheadSmoothing: 6
 --- !u!1 &520666995
 GameObject:
   m_ObjectHideFlags: 0
@@ -26317,10 +26417,10 @@ RectTransform:
   - {fileID: 45061314}
   m_Father: {fileID: 1876326794}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 160, y: 60}
+  m_SizeDelta: {x: 0, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &732956550
 MonoBehaviour:
@@ -37438,10 +37538,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1876326794}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 56}
+  m_SizeDelta: {x: 0, y: 56}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1089132521
 MonoBehaviour:
@@ -64305,6 +64405,7 @@ GameObject:
   - component: {fileID: 1876326797}
   - component: {fileID: 1876326796}
   - component: {fileID: 1876326795}
+  - component: {fileID: 1876326798}
   m_Layer: 5
   m_Name: PauseBox
   m_TagString: Untagged
@@ -64330,10 +64431,10 @@ RectTransform:
   - {fileID: 2022008011}
   m_Father: {fileID: 2031472252}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 440, y: 380}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1876326795
 MonoBehaviour:
@@ -64388,6 +64489,32 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1876326793}
   m_CullTransparentMesh: 1
+--- !u!114 &1876326798
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1876326793}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_Padding:
+    m_Left: 28
+    m_Right: 28
+    m_Top: 28
+    m_Bottom: 28
+  m_ChildAlignment: 1
+  m_Spacing: 18
+  m_ChildForceExpandWidth: 1
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 1
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
 --- !u!1 &1877955336
 GameObject:
   m_ObjectHideFlags: 0
@@ -66416,6 +66543,61 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &1940853041
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1940853043}
+  - component: {fileID: 1940853042}
+  m_Layer: 0
+  m_Name: GameFeelController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1940853042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1940853041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3bfefac03d11f24683eb063c4ed61fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NeonBreach.Core.GameFeelController
+  cameraFollow: {fileID: 0}
+  shootShakeIntensity: 0.14
+  shootShakeDuration: 0.07
+  hurtShakeIntensity: 0.55
+  hurtShakeDuration: 0.25
+  killShakeIntensity: 0.35
+  killShakeDuration: 0.18
+  deathVfxPrefab: {fileID: 6125452126843485530, guid: 7d059070bbe8d3944bc917d14fe32752, type: 3}
+  sentryBurstColor: {r: 1, g: 0.42, b: 0, a: 1}
+  swarmBurstColor: {r: 1, g: 0.239, b: 0.506, a: 1}
+  vfxFallbackDestroyDelay: 2
+--- !u!4 &1940853043
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1940853041}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 505.1054, y: 197.99103, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1944742954
 GameObject:
   m_ObjectHideFlags: 0
@@ -69594,10 +69776,10 @@ RectTransform:
   - {fileID: 441662111}
   m_Father: {fileID: 1876326794}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 160, y: 60}
+  m_SizeDelta: {x: 0, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2022008012
 MonoBehaviour:
@@ -72330,10 +72512,10 @@ RectTransform:
   - {fileID: 256487387}
   m_Father: {fileID: 1876326794}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 160, y: 60}
+  m_SizeDelta: {x: 0, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2073351873
 MonoBehaviour:
@@ -72658,11 +72840,11 @@ MonoBehaviour:
   floorPrefab: {fileID: 0}
   wallPrefab: {fileID: 0}
   obstaclePrefab: {fileID: 0}
-  gatePrefab: {fileID: 0}
+  gatePrefab: {fileID: 7531231177684164732, guid: 712223a0038b7f544a2b107c6306db9f, type: 3}
   startMarkerPrefab: {fileID: 0}
-  keycardPrefab: {fileID: 0}
-  energyCorePrefab: {fileID: 0}
-  medkitPrefab: {fileID: 0}
+  keycardPrefab: {fileID: 1360971906929045503, guid: 087fb00b7a8207645bf1662f1de7854e, type: 3}
+  energyCorePrefab: {fileID: 1360971906929045503, guid: 19c787413eac1804f8fb8e1d9c223291, type: 3}
+  medkitPrefab: {fileID: 1360971906929045503, guid: 1538b46d27cb48f41ad6219b35ac7378, type: 3}
   exitPortalPrefab: {fileID: 0}
   floorZoneAColor: {r: 0.08, g: 0.1, b: 0.15, a: 1}
   floorZoneBColor: {r: 0.11, g: 0.08, b: 0.16, a: 1}
@@ -74235,3 +74417,5 @@ SceneRoots:
   - {fileID: 1102087267}
   - {fileID: 2002901165}
   - {fileID: 203342538}
+  - {fileID: 248166629}
+  - {fileID: 1940853043}
