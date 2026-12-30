@@ -111,6 +111,8 @@ namespace NeonBreach.Player
         {
             if (_isDisabled || Time.timeScale <= 0f)
             {
+                _isFiring = false;
+                _pendingTapShot = false;
                 if (laserLine != null) laserLine.enabled = false;
                 return;
             }
@@ -136,6 +138,13 @@ namespace NeonBreach.Player
         /// </summary>
         public void OnFire(InputValue value)
         {
+            if (_isDisabled || Time.timeScale <= 0f)
+            {
+                _isFiring = false;
+                _pendingTapShot = false;
+                return;
+            }
+
             bool pressed = value.isPressed;
             _isFiring = pressed;
             if (pressed)

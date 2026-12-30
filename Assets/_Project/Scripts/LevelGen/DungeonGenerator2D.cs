@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NeonBreach.Core;
 using NeonBreach.Inventory;
 using UnityEngine;
 
@@ -47,10 +48,10 @@ namespace NeonBreach.LevelGen
         [SerializeField] private Color obstacleColor = new Color(0.24f, 0.30f, 0.42f, 1f);
         [SerializeField] private Color gateColor = new Color(1.00f, 0.30f, 0.43f, 1f);
         [SerializeField] private Color startColor = new Color(0.00f, 0.96f, 0.83f, 1f);
-        [SerializeField] private Color keycardColor = new Color(1.00f, 0.902f, 0.00f, 1f);    // #FFE600
-        [SerializeField] private Color energyCoreColor = new Color(0.00f, 1.00f, 0.667f, 1f);// #00FFAA
-        [SerializeField] private Color medkitColor = new Color(0.224f, 1.00f, 0.078f, 1f);   // #39FF14
-        [SerializeField] private Color exitColor = new Color(0.290f, 0.333f, 0.408f, 1f);    // #4A5568
+        [SerializeField] private Color keycardColor = new Color(1.00f, 0.902f, 0.00f, 1f);
+        [SerializeField] private Color energyCoreColor = new Color(0.00f, 1.00f, 0.667f, 1f);
+        [SerializeField] private Color medkitColor = new Color(0.224f, 1.00f, 0.078f, 1f);
+        [SerializeField] private Color exitColor = new Color(0.290f, 0.333f, 0.408f, 1f);
 
         public event Action<GridMapData> OnLevelGenerated;
 
@@ -69,10 +70,18 @@ namespace NeonBreach.LevelGen
 
         private void Start()
         {
-            if (generateOnStart)
+            if (!generateOnStart) return;
+
+            int targetSeed = seed;
+            if (RunConfig.HasOverride)
             {
-                GenerateDungeon(seed);
+                obstacleRate = RunConfig.ObstacleRate;
+                targetSeed = RunConfig.UseCustomSeed
+                    ? RunConfig.CustomSeed
+                    : (Guid.NewGuid().GetHashCode() & 0x7FFFFFFF);
             }
+
+            GenerateDungeon(targetSeed);
         }
 
         private void OnDestroy()
@@ -345,7 +354,6 @@ namespace NeonBreach.LevelGen
             int obstacleLayer = GetLayerSafe(ObstacleLayerName, ref _warnedMissingObstacleLayer);
             int interactableLayer = GetLayerSafe(InteractableLayerName, ref _warnedMissingInteractableLayer);
 
-            // 1. 地板、牆壁與障礙物
             for (int x = 0; x < map.width; x++)
             {
                 for (int y = 0; y < map.height; y++)
@@ -373,7 +381,6 @@ namespace NeonBreach.LevelGen
                 }
             }
 
-            // 2. 隔離門（父 Interactable Trigger + 子 Obstacle 實體阻擋）
             LockedGateObject = SpawnTile(
                 gatePrefab,
                 "LockedGate",
@@ -390,7 +397,6 @@ namespace NeonBreach.LevelGen
             if (gate == null) gate = LockedGateObject.AddComponent<LockedGate2D>();
             gate.Initialize(map);
 
-            // 3. 出生點與 4 類關鍵物件
             SpawnTile(startMarkerPrefab, "StartMarker", map.CellToWorld(map.startCell), markerParent, startColor, cellSize * 0.55f, 1, false, false, 0, 45f);
 
             GameObject keyObj = SpawnTile(keycardPrefab, "Keycard", map.CellToWorld(map.keycardCell), markerParent, keycardColor, cellSize * 0.50f, 5, true, true, interactableLayer, 45f);
@@ -442,7 +448,7 @@ namespace NeonBreach.LevelGen
             }
             else if (pickup.ItemData == null)
             {
-                Debug.LogWarning($"[DungeonGenerator2D] {targetObj.name} 尚未指定對應的 ItemData，將無法互動拾取。請至 DungeonGenerator Inspector 拖入 ItemData。");
+                Debug.LogWarning($"[DungeonGenerator2D] {targetObj.name} 尚未指定對應的 ItemData，請至 DungeonGenerator Inspector 拖入。");
             }
         }
 
