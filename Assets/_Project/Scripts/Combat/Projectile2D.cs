@@ -4,14 +4,14 @@ using UnityEngine;
 namespace NeonBreach.Combat
 {
     /// <summary>
-    /// 2D 彈道投射物：支援穿透（HashSet 防重複命中）、障礙物法線跳彈與存活時間自動銷毀。
-    /// 建議使用 Trigger Collider2D，牆壁法線改以 ContactFilter2D CircleCast 偵測，避免穿透敵人時產生物理阻擋。
+    /// 2D 彈道投射物：支援穿透（HashSet 防重複命中）、障礙物與鎖門法線跳彈、存活時間自動銷毀。
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(Collider2D))]
     public class Projectile2D : MonoBehaviour
     {
         private const string ObstacleLayerName = "Obstacle";
+        private const string InteractableLayerName = "Interactable";
 
         [Header("碰撞與壽命")]
         [SerializeField] private LayerMask obstacleLayerMask;
@@ -23,7 +23,8 @@ namespace NeonBreach.Combat
         private Collider2D _collider;
         private readonly HashSet<Collider2D> _hitTargets = new HashSet<Collider2D>();
         private readonly RaycastHit2D[] _hitBuffer = new RaycastHit2D[4];
-        private ContactFilter2D _obstacleFilter;
+        private LayerMask _solidBlockMask;
+        private ContactFilter2D _solidBlockFilter;
 
         private int _damage;
         private float _speed;
@@ -60,11 +61,19 @@ namespace NeonBreach.Combat
                 }
             }
 
-            _obstacleFilter = new ContactFilter2D
+            // 同時擋住 Obstacle 與非 Trigger 的 Interactable（即鎖著的實體 LockedGate），忽略 Trigger 拾取物
+            _solidBlockMask = obstacleLayerMask;
+            int interLayer = LayerMask.NameToLayer(InteractableLayerName);
+            if (interLayer >= 0)
+            {
+                _solidBlockMask |= 1 << interLayer;
+            }
+
+            _solidBlockFilter = new ContactFilter2D
             {
                 useTriggers = false,
                 useLayerMask = true,
-                layerMask = obstacleLayerMask
+                layerMask = _solidBlockMask
             };
         }
 
@@ -106,21 +115,19 @@ namespace NeonBreach.Combat
         private void FixedUpdate()
         {
             if (!_initialized || _isDestroyed) return;
-
-            if (obstacleLayerMask.value == 0) return;
+            if (_solidBlockMask.value == 0) return;
 
             float probeDist = _speed * Time.fixedDeltaTime + bounceProbeRadius * 0.5f;
             int hitCount = Physics2D.CircleCast(
                 _rb.position,
                 bounceProbeRadius,
                 _direction,
-                _obstacleFilter,
+                _solidBlockFilter,
                 _hitBuffer,
                 probeDist);
 
             if (hitCount > 0)
             {
-                // 取最近的有效撞牆結果
                 int closestIdx = -1;
                 float minDist = float.MaxValue;
                 for (int i = 0; i < hitCount; i++)
@@ -145,36 +152,35 @@ namespace NeonBreach.Combat
         {
             if (!_initialized || _isDestroyed || other == null) return;
 
-            // 忽略發射者自身
             if (_owner != null && (other.gameObject == _owner || other.transform.IsChildOf(_owner.transform)))
             {
                 return;
             }
 
-            // 若剛生成即重疊到障礙物，以反向射線補抓法線
-            if (IsInLayerMask(other.gameObject.layer, obstacleLayerMask))
+            // 撞到實體牆壁、障礙物或鎖著的紅門（忽略 Trigger 拾取物）
+            if (!other.isTrigger && IsInLayerMask(other.gameObject.layer, _solidBlockMask))
             {
-                RaycastHit2D hit = Physics2D.Raycast(
+                int hitCount = Physics2D.Raycast(
                     (Vector2)transform.position - _direction * (bounceProbeRadius + 0.1f),
                     _direction,
-                    bounceProbeRadius + 0.25f,
-                    obstacleLayerMask);
+                    _solidBlockFilter,
+                    _hitBuffer,
+                    bounceProbeRadius + 0.25f);
 
-                if (hit.collider != null)
+                if (hitCount > 0 && _hitBuffer[0].collider != null)
                 {
-                    HandleObstacleHit(hit);
+                    HandleObstacleHit(_hitBuffer[0]);
                 }
                 else
                 {
                     Vector2 closest = other.ClosestPoint(transform.position);
-                    Vector2 fallbackNormal = ((Vector2)transform.position - closest);
+                    Vector2 fallbackNormal = (Vector2)transform.position - closest;
                     if (fallbackNormal.sqrMagnitude < 0.0001f) fallbackNormal = -_direction;
                     ReflectOrDespawn(closest, fallbackNormal.normalized);
                 }
                 return;
             }
 
-            // 命中可受傷目標（支援子物件 Collider）
             IDamageable damageable = other.GetComponent<IDamageable>();
             if (damageable == null)
             {

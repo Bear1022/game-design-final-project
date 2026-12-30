@@ -11,6 +11,7 @@ namespace NeonBreach.Player
     public class PlayerAimAndShoot : MonoBehaviour
     {
         private const string ObstacleLayerName = "Obstacle";
+        private const string InteractableLayerName = "Interactable";
 
         [Header("射擊與彈道")]
         [SerializeField] private Projectile2D projectilePrefab;
@@ -35,6 +36,8 @@ namespace NeonBreach.Player
         private PlayerHealth _health;
         private Camera _mainCamera;
         private Material _runtimeLaserMaterial;
+        private ContactFilter2D _laserBlockFilter;
+        private readonly RaycastHit2D[] _laserHitBuffer = new RaycastHit2D[4];
 
         private Vector2 _aimDirection = Vector2.right;
         private bool _isFiring;
@@ -58,6 +61,20 @@ namespace NeonBreach.Player
                     obstacleLayerMask = 1 << obsLayer;
                 }
             }
+
+            LayerMask laserMask = obstacleLayerMask;
+            int interLayer = LayerMask.NameToLayer(InteractableLayerName);
+            if (interLayer >= 0)
+            {
+                laserMask |= 1 << interLayer;
+            }
+
+            _laserBlockFilter = new ContactFilter2D
+            {
+                useTriggers = false,
+                useLayerMask = true,
+                layerMask = laserMask
+            };
 
             SetupLaserLine();
         }
@@ -101,7 +118,6 @@ namespace NeonBreach.Player
             UpdateAimDirection();
             UpdateLaserSight();
 
-            // Send Messages 預設 Press Only 的放開防呆校正
             if (syncReleaseWithMouseLeft && _isFiring && Mouse.current != null && !Mouse.current.leftButton.isPressed)
             {
                 _isFiring = false;
@@ -159,12 +175,12 @@ namespace NeonBreach.Player
             Vector2 origin = GetFireOrigin();
             Vector2 endPoint = origin + _aimDirection * maxLaserDistance;
 
-            if (obstacleLayerMask.value != 0)
+            if (_laserBlockFilter.layerMask.value != 0)
             {
-                RaycastHit2D hit = Physics2D.Raycast(origin, _aimDirection, maxLaserDistance, obstacleLayerMask);
-                if (hit.collider != null)
+                int hitCount = Physics2D.Raycast(origin, _aimDirection, _laserBlockFilter, _laserHitBuffer, maxLaserDistance);
+                if (hitCount > 0 && _laserHitBuffer[0].collider != null)
                 {
-                    endPoint = hit.point;
+                    endPoint = _laserHitBuffer[0].point;
                 }
             }
 
